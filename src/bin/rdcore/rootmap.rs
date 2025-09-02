@@ -39,6 +39,12 @@ pub fn rootmap(config: RootmapConfig) -> Result<()> {
     let physical_mount = Mount::from_existing(physical_root_path)?;
     let device = PathBuf::from(physical_mount.device());
 
+    // Force reread to get updated UUIDs and ensure correct UUID after partition resizing
+    if let Ok(mut fd) = std::fs::File::open(&device) {
+        let _ = reread_partition_table(&mut fd, false);
+    }
+    udev_settle()?;
+
     // and from that we can collect all the parent backing devices too
     let mut backing_devices = get_blkdev_deps_recursing(&device)?;
     // check if device's parent (last in the list) is a mpath device
